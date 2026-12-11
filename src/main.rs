@@ -89,6 +89,16 @@ fn run_with_args() {
         return;
     }
 
+    #[cfg(feature = "extras")]
+    if args.print_ipc_schema {
+        let schema = schemars::schema_for!(ironbar_ipc_types::Command);
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&schema).expect("to be serializable")
+        );
+        return;
+    }
+
     match args.command {
         #[cfg(feature = "config")]
         None if args.validate_config > 0 => {
@@ -521,6 +531,14 @@ fn find_monitor_for_output(output: &OutputInfo) -> Option<Monitor> {
 
     let display = get_display();
     let monitors = display.monitors();
+
+    // quick hack for broadway web backend
+    if env::var("GDK_BACKEND")
+        .map(|val| val == "broadway")
+        .unwrap_or_default()
+    {
+        return monitors.item(0).and_downcast::<Monitor>();
+    }
 
     let monitor_desc = &output.description.clone().unwrap_or_default();
 
